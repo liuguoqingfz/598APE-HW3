@@ -44,18 +44,18 @@ double calculateTotalEnergy() {
   double energy = 0.0;
 
   for (int i = 0; i < L; i++) {
+    int ip = (i + 1 == L) ? 0 : (i + 1);
     for (int j = 0; j < L; j++) {
+      int jp = (j + 1 == L) ? 0 : (j + 1);
+
       int spin = lattice[i][j];
+      int right = lattice[i][jp];
+      int down  = lattice[ip][j];
 
-      int up = lattice[(i - 1 + L) % L][j];
-      int down = lattice[(i + 1) % L][j];
-      int left = lattice[i][(j - 1 + L) % L];
-      int right = lattice[i][(j + 1) % L];
-
-      energy += -J * spin * (up + down + left + right);
+      energy += -J * spin * (right + down);
     }
   }
-  return 0.5 * energy;
+  return energy;
 }
 
 double calculateMagnetization() {
@@ -69,21 +69,22 @@ double calculateMagnetization() {
 }
 
 void metropolisHastingsStep() {
-  int i = (int)(randomDouble() * L);
-  int j = (int)(randomDouble() * L);
+  int i = (int)(randomU64() % (unsigned long long)L);
+  int j = (int)(randomU64() % (unsigned long long)L);
 
-  double E_before = calculateTotalEnergy();
-  lattice[i][j] *= -1;
-  double E_after = calculateTotalEnergy();
-  double dE = E_after - E_before;
+  int s = lattice[i][j];
 
-  if (dE <= 0.0) {
-    return;
-  }
+  int im = (i == 0)       ? (L - 1) : (i - 1);
+  int ip = (i + 1 == L)   ? 0       : (i + 1);
+  int jm = (j == 0)       ? (L - 1) : (j - 1);
+  int jp = (j + 1 == L)   ? 0       : (j + 1);
 
-  double prob = exp(-dE / T);
-  if (randomDouble() >= prob) {
-    lattice[i][j] *= -1;
+  int sum = lattice[im][j] + lattice[ip][j] + lattice[i][jm] + lattice[i][jp];
+
+  double dE = 2.0 * J * (double)s * (double)sum;
+
+  if (dE <= 0.0 || randomDouble() < exp(-dE / T)) {
+    lattice[i][j] = -s;
   }
 }
 
